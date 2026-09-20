@@ -105,10 +105,12 @@ services:
       - Logs__ConnectionString=mongodb://mongo:27017
       - Logs__MongoDatabaseName=BlogLogs
       - Logs__EnabledConsoleOutput=true
+      - Redis__ConnectionString=redis:6379
     depends_on:
       - api
       - notifications
       - mongo
+      - redis
 
 volumes:
   sql_data:
