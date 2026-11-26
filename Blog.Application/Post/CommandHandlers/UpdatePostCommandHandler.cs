@@ -1,3 +1,4 @@
+using Blog.Application.Exceptions;
 using Blog.Application.Post.Commands;
 using Blog.DAL;
 using MediatR;
@@ -21,6 +22,14 @@ public class UpdatePostCommandHandler : IRequestHandler<UpdatePostCommand, Domai
         if (post == null)
         {
             return null;
+        }
+
+        // Ownership check (resource-based authorization): only the
+        // post's author may change it. Lives here, not in the controller,
+        // so no caller can reach this operation without passing it.
+        if (post.UserProfileId != request.UserProfileId)
+        {
+            throw new ForbiddenAccessException("Only the post's author can edit it.");
         }
         
         post.UpdatePostText(request.Text);

@@ -1,6 +1,7 @@
 
 using System.ComponentModel.DataAnnotations;
 using Blog.API.Setup;
+using Blog.Application.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -20,6 +21,7 @@ public class ErrorHandlingMiddleware
         [typeof(UnauthorizedAccessException)] = new(StatusCodes.Status401Unauthorized, ErrorCode.UNAUTHORIZED),
         [typeof(SecurityTokenExpiredException)] = new(StatusCodes.Status401Unauthorized, ErrorCode.UNAUTHORIZED),
         [typeof(SecurityTokenValidationException)] = new(StatusCodes.Status401Unauthorized, ErrorCode.UNAUTHORIZED),
+        [typeof(ForbiddenAccessException)] = new(StatusCodes.Status403Forbidden, ErrorCode.FORBIDDEN),
         [typeof(ValidationException)] = new(StatusCodes.Status400BadRequest, ErrorCode.VALIDATION_ERROR),
         //[typeof(BadRequestException)] = new(StatusCodes.Status400BadRequest, ErrorCode.BAD_REQUEST),
         [typeof(DbUpdateException)] = new(StatusCodes.Status400BadRequest, ErrorCode.DB_ERROR),

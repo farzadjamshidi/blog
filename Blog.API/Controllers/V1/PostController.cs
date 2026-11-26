@@ -118,6 +118,7 @@ public class PostController : ControllerBase
     {
         var updatePostCommand = _mapper.Map<UpdatePostCommand>(updatePostDtoReq);
         updatePostCommand.Id = id;
+        updatePostCommand.UserProfileId = HttpContext.GetUserProfileIdClaimValue();
 
         var updatedPost = await _mediator.Send(updatePostCommand, cancellationToken);
 
@@ -137,7 +138,8 @@ public class PostController : ControllerBase
     {
         var deletePostCommand = new DeletePostCommand()
         {
-            Id = id
+            Id = id,
+            UserProfileId = HttpContext.GetUserProfileIdClaimValue()
         };
 
         var deletedPost = await _mediator.Send(deletePostCommand, cancellationToken);
