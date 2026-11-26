@@ -1,5 +1,6 @@
 using Blog.Application.UserProfile.Commands;
 using Blog.DAL;
+using Blog.Domain.Aggregates.PostAggregate;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,8 +23,20 @@ public class DeleteUserProfileCommandHandler: IRequestHandler<DeleteUserProfileC
             return null;
         }
         
+        await using var transaction = await _ctx.Database.BeginTransactionAsync(cancellationToken);
+
+        // The PostComment → UserProfile FK is NoAction (see
+        // PostCommentConfig), so this user's comments on *other* people's
+        // posts must go first. Comments on their own posts would cascade
+        // via Posts anyway; deleting them here too is harmless.
+        await _ctx.Set<PostComment>()
+            .Where(comment => comment.UserProfileId == userprofile.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+
         _ctx.UserProfiles.Remove(userprofile);
         await _ctx.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
         
         return userprofile;
     }

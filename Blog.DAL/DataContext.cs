@@ -15,6 +15,7 @@ public class DataContext : IdentityDbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserProfileConfig());
+        modelBuilder.ApplyConfiguration(new PostCommentConfig());
         modelBuilder.ApplyConfiguration(new IdentityUserLoginConfig());
         modelBuilder.ApplyConfiguration(new IdentityUserRoleConfig());
         modelBuilder.ApplyConfiguration(new IdentityUserTokenConfig());
