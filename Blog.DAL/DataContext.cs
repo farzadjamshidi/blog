@@ -19,6 +19,8 @@ public class DataContext : IdentityDbContext
         modelBuilder.ApplyConfiguration(new IdentityUserLoginConfig());
         modelBuilder.ApplyConfiguration(new IdentityUserRoleConfig());
         modelBuilder.ApplyConfiguration(new IdentityUserTokenConfig());
+        modelBuilder.ApplyConfiguration(new IdentityRoleSeedConfig());
+        modelBuilder.ApplyConfiguration(new IdentityRoleClaimSeedConfig());
     }
     public DbSet<UserProfile> UserProfiles {get; set; }
     public DbSet<Post> Posts {get; set; }

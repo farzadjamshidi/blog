@@ -8,6 +8,10 @@ internal class IdentityUserRoleConfig : IEntityTypeConfiguration<IdentityUserRol
 {
     public void Configure(EntityTypeBuilder<IdentityUserRole<string>> builder)
     {
-        builder.HasKey(iur => iur.RoleId);
+        // Composite key: one row per (user, role) pair. It used to be
+        // RoleId alone, which allowed each role to be held by only one
+        // user. (Needed by hand because DataContext doesn't call
+        // base.OnModelCreating, which would normally configure this.)
+        builder.HasKey(iur => new { iur.UserId, iur.RoleId });
     }
 }

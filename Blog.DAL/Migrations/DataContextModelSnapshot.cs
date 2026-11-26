@@ -133,6 +133,22 @@ namespace Blog.DAL.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "8f1c2a4e-3b6d-4e7f-9a10-1b2c3d4e5f60",
+                            ConcurrencyStamp = "b3e1f0c2-author-seed",
+                            Name = "Author",
+                            NormalizedName = "AUTHOR"
+                        },
+                        new
+                        {
+                            Id = "2d7e9b1a-6c4f-4a3e-8b2d-0f1e2d3c4b5a",
+                            ConcurrencyStamp = "c4f2a1d3-moderator-seed",
+                            Name = "Moderator",
+                            NormalizedName = "MODERATOR"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -155,6 +171,43 @@ namespace Blog.DAL.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("RoleClaims");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ClaimType = "permission",
+                            ClaimValue = "posts.create",
+                            RoleId = "8f1c2a4e-3b6d-4e7f-9a10-1b2c3d4e5f60"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ClaimType = "permission",
+                            ClaimValue = "posts.edit",
+                            RoleId = "8f1c2a4e-3b6d-4e7f-9a10-1b2c3d4e5f60"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ClaimType = "permission",
+                            ClaimValue = "posts.delete",
+                            RoleId = "8f1c2a4e-3b6d-4e7f-9a10-1b2c3d4e5f60"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            ClaimType = "permission",
+                            ClaimValue = "posts.moderate",
+                            RoleId = "2d7e9b1a-6c4f-4a3e-8b2d-0f1e2d3c4b5a"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            ClaimType = "permission",
+                            ClaimValue = "comments.delete",
+                            RoleId = "2d7e9b1a-6c4f-4a3e-8b2d-0f1e2d3c4b5a"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUser", b =>
@@ -254,13 +307,13 @@ namespace Blog.DAL.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
                 {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("RoleId")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("RoleId");
+                    b.HasKey("UserId", "RoleId");
 
                     b.ToTable("UserRoles");
                 });
