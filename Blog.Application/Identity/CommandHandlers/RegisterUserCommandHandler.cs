@@ -3,6 +3,7 @@ using Blog.Application.Identity.Commands;
 using Blog.Application.Identity.Dtos;
 using Blog.Application.Identity.Services;
 using Blog.DAL;
+using Blog.Domain.Authorization;
 using Blog.Domain.Aggregates.UserProfileAggregate;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -45,6 +46,17 @@ public class RegisterUserCommandHandler: IRequestHandler<RegisterUserCommand, Re
         var createdIdentity = await _userManager.CreateAsync(identity, request.Password);
 
         if (!createdIdentity.Succeeded)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        // Every new user starts as an Author (can post), matching how the
+        // app behaved before permissions existed. Inside the same
+        // transaction: a user must never end up created without a role.
+        var addedToRole = await _userManager.AddToRoleAsync(identity, Roles.Author);
+
+        if (!addedToRole.Succeeded)
         {
             await transaction.RollbackAsync(cancellationToken);
             return null;

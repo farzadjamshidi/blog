@@ -23,6 +23,9 @@ public class DbRegistrar: IWebApplicationBuilderRegistrar
                 options. Password. RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
             })
+            // Registers RoleManager + the role store, which
+            // UserManager.AddToRoleAsync (used at registration) needs.
+            .AddRoles<IdentityRole>()
             .AddSignInManager()
             .AddEntityFrameworkStores<DataContext>();
     }
