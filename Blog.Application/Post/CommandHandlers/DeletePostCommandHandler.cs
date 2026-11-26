@@ -27,7 +27,7 @@ public class DeletePostCommandHandler: IRequestHandler<DeletePostCommand, Domain
         // Ownership check (resource-based authorization): only the
         // post's author may change it. Lives here, not in the controller,
         // so no caller can reach this operation without passing it.
-        if (post.UserProfileId != request.UserProfileId)
+        if (!PostAuthorization.CanModify(post.UserProfileId, request.UserProfileId))
         {
             throw new ForbiddenAccessException("Only the post's author can delete it.");
         }

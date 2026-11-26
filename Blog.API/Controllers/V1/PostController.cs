@@ -4,6 +4,7 @@ using Blog.API.Dtos.V1.Post.Responses;
 using Blog.Api.Extensions;
 using Blog.Application.Caching;
 using Blog.Application.Notifications;
+using Blog.Application.Post;
 using Blog.Application.Post.Commands;
 using Blog.Application.Post.Queries;
 using MediatR;
@@ -90,6 +91,7 @@ public class PostController : ControllerBase
         var cached = await _cacheService.GetAsync<GetPostByIdDtoRes>(CacheKey(id), cancellationToken);
         if (cached != null)
         {
+            SetCallerFlags(cached);
             return Ok(cached);
         }
 
@@ -107,9 +109,18 @@ public class PostController : ControllerBase
 
         var response = _mapper.Map<GetPostByIdDtoRes>(post);
 
+        // Cache first, flags after: the cached entry is shared by every
+        // user, so it must never contain one caller's CanDelete.
         await _cacheService.SetAsync(CacheKey(id), response, CacheDuration, cancellationToken);
+        SetCallerFlags(response);
 
         return Ok(response);
+    }
+
+    private void SetCallerFlags(GetPostByIdDtoRes response)
+    {
+        response.CanDelete = PostAuthorization.CanModify(
+            response.UserProfile.Id, HttpContext.GetUserProfileIdClaimValue());
     }
 
     [HttpPatch]

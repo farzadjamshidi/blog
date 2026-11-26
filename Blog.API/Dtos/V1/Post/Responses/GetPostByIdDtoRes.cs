@@ -13,6 +13,12 @@ public class GetPostByIdDtoRes
     public int EngagementScore { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    // Per-caller, NOT part of the shared cached entry: the controller
+    // sets it after reading from / writing to the cache. Tells the UI
+    // whether to show Delete, using the same rule the API enforces
+    // (PostAuthorization).
+    public bool CanDelete { get; set; }
 }
 
 // Cached via ICacheService (4.4) — must be a real DTO, not the domain
