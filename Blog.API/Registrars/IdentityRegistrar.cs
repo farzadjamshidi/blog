@@ -1,4 +1,5 @@
 using System.Text;
+using Blog.Application.Authorization;
 using Blog.Application.Identity.Services;
 using Blog.Application.Options;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -10,6 +11,8 @@ public class IdentityRegistrar: IWebApplicationBuilderRegistrar
     public void RegisterServices(WebApplicationBuilder builder)
     {
         builder.Services.AddScoped<IdentityService>();
+        // Scoped: depends on the scoped DataContext.
+        builder.Services.AddScoped<IPermissionService, PermissionService>();
         var jwtSettings = new JwtSettings();
         builder.Configuration.Bind(nameof(JwtSettings), jwtSettings);
 
