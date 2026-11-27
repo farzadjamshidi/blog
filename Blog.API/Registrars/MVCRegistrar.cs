@@ -1,5 +1,6 @@
 using Blog.API.Setup;
 using Blog.Application;
+using Blog.Application.Authorization;
 using Blog.DAL;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +34,8 @@ public class MVCRegistrar: IWebApplicationBuilderRegistrar
         builder.Services.AddAutoMapper(typeof(Program), typeof(ApplicationProgram));
 
         builder.Services.AddMediatR(typeof(ApplicationProgram));
+
+        builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         
         builder.Services.AddCors(options =>
         {
