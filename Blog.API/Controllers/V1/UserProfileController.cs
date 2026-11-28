@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Blog.API.Controllers.V1;
 
+// Kept for learning, but NOT exposed
+[NonController]
 [ApiVersion("1.0")]
 [ApiController]
 [Route(Routes.Base)]

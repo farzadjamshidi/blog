@@ -14,5 +14,7 @@ public class UserProfileMappingProfiles : Profile
         CreateMap<CreateUserProfileDtoReq, UpdateUserProfileCommand>();
         CreateMap<UserProfile, CreateUserProfileDtoRes>();
         CreateMap<BasicInfo, BasicInfoDtoRes>();
+        CreateMap<UserProfile, PublicUserProfileDtoRes>();
+        CreateMap<BasicInfo, PublicBasicInfoDtoRes>();
     }
 }

@@ -6,7 +6,7 @@ namespace Blog.API.Dtos.V1.Post.Responses;
 public class GetPostByIdDtoRes
 {
     public Guid Id { get; set; }
-    public CreateUserProfileDtoRes UserProfile { get; set; }
+    public PublicUserProfileDtoRes UserProfile { get; set; }
     public string Text { get; set; }
     public List<PostCommentDtoRes> Comments { get; set; }
     public List<InteractionCount> InteractionsCount { get; set; }
@@ -30,7 +30,7 @@ public class PostCommentDtoRes
 {
     public Guid Id { get; set; }
     public Guid PostId { get; set; }
-    public CreateUserProfileDtoRes UserProfile { get; set; }
+    public PublicUserProfileDtoRes UserProfile { get; set; }
     public string Text { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
