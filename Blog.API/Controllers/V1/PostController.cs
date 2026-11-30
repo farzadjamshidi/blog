@@ -124,6 +124,12 @@ public class PostController : ControllerBase
     {
         response.CanDelete = await _postAuthorization.CanModifyPostAsync(
             response.UserProfile.Id, cancellationToken);
+
+        foreach (var comment in response.Comments)
+        {
+            comment.CanDelete = await _postAuthorization.CanDeleteCommentAsync(
+                comment.UserProfile.Id, response.UserProfile.Id, cancellationToken);
+        }
     }
 
     [HttpPatch]

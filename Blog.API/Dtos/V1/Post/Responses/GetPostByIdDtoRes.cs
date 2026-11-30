@@ -34,6 +34,9 @@ public class PostCommentDtoRes
     public string Text { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+
+    // Per-caller, set after caching (like GetPostByIdDtoRes.CanDelete).
+    public bool CanDelete { get; set; }
 }
 
 public class InteractionCount

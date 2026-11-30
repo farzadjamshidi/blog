@@ -18,6 +18,7 @@ public class PostAuthorization : IPostAuthorization
 {
     private readonly ICurrentUser _currentUser;
     private readonly IPermissionService _permissionService;
+    private IReadOnlySet<string>? _permissions; // per request (scoped service)
 
     public PostAuthorization(ICurrentUser currentUser, IPermissionService permissionService)
     {
@@ -60,6 +61,13 @@ public class PostAuthorization : IPostAuthorization
     }
 
     private async Task<bool> HasPermissionAsync(string permission, CancellationToken cancellationToken)
-        => _currentUser.IdentityId is not null
-           && await _permissionService.HasPermissionAsync(_currentUser.IdentityId, permission, cancellationToken);
+    {
+        if (_currentUser.IdentityId is null)
+        {
+            return false;
+        }
+
+        _permissions ??= await _permissionService.GetPermissionsAsync(_currentUser.IdentityId, cancellationToken);
+        return _permissions.Contains(permission);
+    }
 }
