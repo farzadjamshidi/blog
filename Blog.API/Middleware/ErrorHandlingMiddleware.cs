@@ -57,18 +57,36 @@ public class ErrorHandlingMiddleware
     {
         var exceptionMessage = exception.InnerException?.Message ?? exception.Message;
 
-        _logService.LogError(
-            exception,
-            "Unhandled exception for user {UserName} from {IpAddress}: {Method} {Path}",
-            context.User.Claims.FirstOrDefault(x => x.Type == "UserName")?.Value,
-            context.Connection.RemoteIpAddress?.ToString(),
-            context.Request?.Method,
-            context.Request?.Path);
-        
         var exceptionType = exception.GetType();
         var errorMap = _exceptionStatusCodes.ContainsKey(exceptionType)
             ? _exceptionStatusCodes[exceptionType]
             : new(StatusCodes.Status500InternalServerError, ErrorCode.INTERNAL_SERVER_ERROR);
+
+        // IdentityId, not email: identifies the user without putting PII in the logs.
+        var identityId = context.User.FindFirst("IdentityId")?.Value;
+
+        if (errorMap.HttpStatusCode >= StatusCodes.Status500InternalServerError)
+        {
+            _logService.LogError(
+                exception,
+                "Unhandled exception for user {IdentityId} from {IpAddress}: {Method} {Path}",
+                identityId,
+                context.Connection.RemoteIpAddress?.ToString(),
+                context.Request?.Method,
+                context.Request?.Path);
+        }
+        else
+        {
+            // 4xx is the caller's problem, not a server failure: no stack trace.
+            _logService.LogWarning(
+                "Request refused with {StatusCode} {ErrorCode} for user {IdentityId}: {Method} {Path} — {Reason}",
+                errorMap.HttpStatusCode,
+                errorMap.ErrorCode,
+                identityId,
+                context.Request?.Method,
+                context.Request?.Path,
+                exceptionMessage);
+        }
 
         context.Response.StatusCode = errorMap.HttpStatusCode;
         context.Response.ContentType = "application/json";
