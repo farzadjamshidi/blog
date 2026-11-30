@@ -238,9 +238,14 @@ public class PostController : ControllerBase
 
         if (deletedPostComment == null)
         {
-            return NotFound("Post not found");
+            return NotFound("Comment not found");
         }
-        
+
+        // The cached GET post response includes its comments; without
+        // this the deleted comment could still be served for up to the
+        // cache TTL (same invalidation CreateComment already does).
+        await _cacheService.RemoveAsync(CacheKey(id), cancellationToken);
+
         return NoContent();
     }
 

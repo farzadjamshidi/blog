@@ -10,6 +10,8 @@ namespace Blog.Application.Post;
 public interface IPostAuthorization
 {
     Task<bool> CanModifyPostAsync(Guid postAuthorId, CancellationToken cancellationToken = default);
+
+    Task<bool> CanDeleteCommentAsync(Guid commentAuthorId, Guid postAuthorId, CancellationToken cancellationToken = default);
 }
 
 public class PostAuthorization : IPostAuthorization
@@ -37,8 +39,27 @@ public class PostAuthorization : IPostAuthorization
             return true;
         }
 
-        return _currentUser.IdentityId is not null
-               && await _permissionService.HasPermissionAsync(
-                   _currentUser.IdentityId, Permissions.PostsModerate, cancellationToken);
+        return await HasPermissionAsync(Permissions.PostsModerate, cancellationToken);
     }
+
+    // The comment's author, OR the author of the post it's on (they
+    // moderate their own post's discussion), OR anyone with comments.delete.
+    public async Task<bool> CanDeleteCommentAsync(Guid commentAuthorId, Guid postAuthorId, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.IsAuthenticated)
+        {
+            return false;
+        }
+
+        if (_currentUser.UserProfileId == commentAuthorId || _currentUser.UserProfileId == postAuthorId)
+        {
+            return true;
+        }
+
+        return await HasPermissionAsync(Permissions.CommentsDelete, cancellationToken);
+    }
+
+    private async Task<bool> HasPermissionAsync(string permission, CancellationToken cancellationToken)
+        => _currentUser.IdentityId is not null
+           && await _permissionService.HasPermissionAsync(_currentUser.IdentityId, permission, cancellationToken);
 }
