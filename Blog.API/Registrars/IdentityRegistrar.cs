@@ -2,6 +2,7 @@ using System.Text;
 using Blog.API.Authorization;
 using Blog.Application.Authorization;
 using Blog.Application.Identity.Services;
+using Blog.Application.Post;
 using Blog.Application.Options;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -16,6 +17,7 @@ public class IdentityRegistrar: IWebApplicationBuilderRegistrar
         builder.Services.AddScoped<IPermissionService, PermissionService>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        builder.Services.AddScoped<IPostAuthorization, PostAuthorization>();
         var jwtSettings = new JwtSettings();
         builder.Configuration.Bind(nameof(JwtSettings), jwtSettings);
 

@@ -27,10 +27,8 @@ public class NeedsCreateAndModerateRequest : IRequest<string> { }
 
 public class AuthorizationBehaviorTests
 {
-    private sealed record FakeCurrentUser(bool IsAuthenticated, string? IdentityId, Guid? UserProfileId = null)
-        : ICurrentUser;
-
-    private static readonly FakeCurrentUser Anonymous = new(false, null);
+    // FakeCurrentUser lives in TestHelpers.cs (shared with other tests).
+    private static readonly FakeCurrentUser Anonymous = FakeCurrentUser.Anonymous;
 
     // Real PermissionService over the seeded in-memory DB and a real
     // in-memory cache: only ICurrentUser is faked.

@@ -25,18 +25,21 @@ public class PostController : ControllerBase
     private readonly IMediator _mediator;
     private readonly ICacheService _cacheService;
     private readonly INotificationService _notificationService;
+    private readonly IPostAuthorization _postAuthorization;
 
     public PostController(
         IMapper mapper,
         IMediator mediator,
         ICacheService cacheService,
-        INotificationService notificationService
+        INotificationService notificationService,
+        IPostAuthorization postAuthorization
         )
     {
         _mapper = mapper;
         _mediator = mediator;
         _cacheService = cacheService;
         _notificationService = notificationService;
+        _postAuthorization = postAuthorization;
     }
 
     // Comments/interactions can also change what this response contains
@@ -91,7 +94,7 @@ public class PostController : ControllerBase
         var cached = await _cacheService.GetAsync<GetPostByIdDtoRes>(CacheKey(id), cancellationToken);
         if (cached != null)
         {
-            SetCallerFlags(cached);
+            await SetCallerFlagsAsync(cached, cancellationToken);
             return Ok(cached);
         }
 
@@ -112,15 +115,15 @@ public class PostController : ControllerBase
         // Cache first, flags after: the cached entry is shared by every
         // user, so it must never contain one caller's CanDelete.
         await _cacheService.SetAsync(CacheKey(id), response, CacheDuration, cancellationToken);
-        SetCallerFlags(response);
+        await SetCallerFlagsAsync(response, cancellationToken);
 
         return Ok(response);
     }
 
-    private void SetCallerFlags(GetPostByIdDtoRes response)
+    private async Task SetCallerFlagsAsync(GetPostByIdDtoRes response, CancellationToken cancellationToken)
     {
-        response.CanDelete = PostAuthorization.CanModify(
-            response.UserProfile.Id, HttpContext.GetUserProfileIdClaimValue());
+        response.CanDelete = await _postAuthorization.CanModifyPostAsync(
+            response.UserProfile.Id, cancellationToken);
     }
 
     [HttpPatch]
@@ -129,7 +132,6 @@ public class PostController : ControllerBase
     {
         var updatePostCommand = _mapper.Map<UpdatePostCommand>(updatePostDtoReq);
         updatePostCommand.Id = id;
-        updatePostCommand.UserProfileId = HttpContext.GetUserProfileIdClaimValue();
 
         var updatedPost = await _mediator.Send(updatePostCommand, cancellationToken);
 
@@ -149,8 +151,7 @@ public class PostController : ControllerBase
     {
         var deletePostCommand = new DeletePostCommand()
         {
-            Id = id,
-            UserProfileId = HttpContext.GetUserProfileIdClaimValue()
+            Id = id
         };
 
         var deletedPost = await _mediator.Send(deletePostCommand, cancellationToken);

@@ -2,117 +2,117 @@ using Blog.Application.Exceptions;
 using Blog.Application.Post.CommandHandlers;
 using Blog.Application.Post.Commands;
 using Blog.DAL;
+using Blog.Domain.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using static Blog.Application.Tests.TestHelpers;
 using PostEntity = Blog.Domain.Aggregates.PostAggregate.Post;
 
 namespace Blog.Application.Tests.Post.CommandHandlers;
 
-// Resource-based authorization on Update/Delete: only the post's author
-// may change it. Before this check any authenticated user could edit or
-// delete any post by id (Broken Object-Level Authorization).
+// Resource-based authorization on Update/Delete post: the author OR a
+// moderator (posts.moderate) may change it; anyone else gets 403.
 public class PostOwnershipTests
 {
-    private static DataContext CreateInMemoryContext()
+    private static async Task<PostEntity> SeedPostAsync(DataContext ctx, Guid authorProfileId)
     {
-        var options = new DbContextOptionsBuilder<DataContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-
-        return new DataContext(options);
-    }
-
-    private static async Task<PostEntity> SeedPostAsync(DataContext ctx, Guid authorId)
-    {
-        var post = PostEntity.CreatePost(authorId, "original text");
+        var post = PostEntity.CreatePost(authorProfileId, "original text");
         ctx.Posts.Add(post);
         await ctx.SaveChangesAsync();
         return post;
     }
 
+    private static Task<PostEntity?> UpdateAs(DataContext ctx, FakeCurrentUser user, Guid postId, string text)
+        => new UpdatePostCommandHandler(ctx, PostAuthorizationFor(ctx, user))
+            .Handle(new UpdatePostCommand { Id = postId, Text = text }, CancellationToken.None);
+
+    private static Task<PostEntity?> DeleteAs(DataContext ctx, FakeCurrentUser user, Guid postId)
+        => new DeletePostCommandHandler(ctx, PostAuthorizationFor(ctx, user))
+            .Handle(new DeletePostCommand { Id = postId }, CancellationToken.None);
+
     [Fact]
     public async Task Update_ByAuthor_UpdatesText()
     {
-        await using var ctx = CreateInMemoryContext();
-        var authorId = Guid.NewGuid();
-        var post = await SeedPostAsync(ctx, authorId);
+        await using var ctx = CreateSeededContext();
+        var author = await CreateUserAsync(ctx, Roles.AuthorId);
+        var post = await SeedPostAsync(ctx, author.UserProfileId!.Value);
 
-        var result = await new UpdatePostCommandHandler(ctx).Handle(new UpdatePostCommand
-        {
-            Id = post.Id,
-            UserProfileId = authorId,
-            Text = "edited"
-        }, CancellationToken.None);
+        var result = await UpdateAs(ctx, author, post.Id, "edited");
 
-        Assert.NotNull(result);
         Assert.Equal("edited", result!.Text);
     }
 
     [Fact]
-    public async Task Update_ByOtherUser_ThrowsForbiddenAndLeavesPostUnchanged()
+    public async Task Update_ByOtherAuthor_ThrowsForbiddenAndLeavesPostUnchanged()
     {
-        await using var ctx = CreateInMemoryContext();
-        var post = await SeedPostAsync(ctx, Guid.NewGuid());
+        await using var ctx = CreateSeededContext();
+        var owner = await CreateUserAsync(ctx, Roles.AuthorId);
+        var other = await CreateUserAsync(ctx, Roles.AuthorId);
+        var post = await SeedPostAsync(ctx, owner.UserProfileId!.Value);
 
-        await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            new UpdatePostCommandHandler(ctx).Handle(new UpdatePostCommand
-            {
-                Id = post.Id,
-                UserProfileId = Guid.NewGuid(),
-                Text = "hijacked"
-            }, CancellationToken.None));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => UpdateAs(ctx, other, post.Id, "hijacked"));
 
         var saved = await ctx.Posts.AsNoTracking().SingleAsync(p => p.Id == post.Id);
         Assert.Equal("original text", saved.Text);
     }
 
     [Fact]
+    public async Task Update_ByModerator_UpdatesSomeoneElsesPost()
+    {
+        await using var ctx = CreateSeededContext();
+        var owner = await CreateUserAsync(ctx, Roles.AuthorId);
+        var moderator = await CreateUserAsync(ctx, Roles.ModeratorId);
+        var post = await SeedPostAsync(ctx, owner.UserProfileId!.Value);
+
+        var result = await UpdateAs(ctx, moderator, post.Id, "moderated");
+
+        Assert.Equal("moderated", result!.Text);
+    }
+
+    [Fact]
     public async Task Delete_ByAuthor_RemovesPost()
     {
-        await using var ctx = CreateInMemoryContext();
-        var authorId = Guid.NewGuid();
-        var post = await SeedPostAsync(ctx, authorId);
+        await using var ctx = CreateSeededContext();
+        var author = await CreateUserAsync(ctx, Roles.AuthorId);
+        var post = await SeedPostAsync(ctx, author.UserProfileId!.Value);
 
-        var result = await new DeletePostCommandHandler(ctx).Handle(new DeletePostCommand
-        {
-            Id = post.Id,
-            UserProfileId = authorId
-        }, CancellationToken.None);
-
-        Assert.NotNull(result);
+        Assert.NotNull(await DeleteAs(ctx, author, post.Id));
         Assert.False(await ctx.Posts.AnyAsync(p => p.Id == post.Id));
     }
 
     [Fact]
-    public async Task Delete_ByOtherUser_ThrowsForbiddenAndKeepsPost()
+    public async Task Delete_ByOtherAuthor_ThrowsForbiddenAndKeepsPost()
     {
-        await using var ctx = CreateInMemoryContext();
-        var post = await SeedPostAsync(ctx, Guid.NewGuid());
+        await using var ctx = CreateSeededContext();
+        var owner = await CreateUserAsync(ctx, Roles.AuthorId);
+        var other = await CreateUserAsync(ctx, Roles.AuthorId);
+        var post = await SeedPostAsync(ctx, owner.UserProfileId!.Value);
 
-        await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
-            new DeletePostCommandHandler(ctx).Handle(new DeletePostCommand
-            {
-                Id = post.Id,
-                UserProfileId = Guid.NewGuid()
-            }, CancellationToken.None));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => DeleteAs(ctx, other, post.Id));
 
         Assert.True(await ctx.Posts.AnyAsync(p => p.Id == post.Id));
     }
 
     [Fact]
+    public async Task Delete_ByModerator_RemovesSomeoneElsesPost()
+    {
+        await using var ctx = CreateSeededContext();
+        var owner = await CreateUserAsync(ctx, Roles.AuthorId);
+        var moderator = await CreateUserAsync(ctx, Roles.ModeratorId);
+        var post = await SeedPostAsync(ctx, owner.UserProfileId!.Value);
+
+        Assert.NotNull(await DeleteAs(ctx, moderator, post.Id));
+        Assert.False(await ctx.Posts.AnyAsync(p => p.Id == post.Id));
+    }
+
+    [Fact]
     public async Task Update_MissingPost_ReturnsNull()
     {
-        // Not-found is still checked before ownership, so the controller
-        // keeps returning 404 for ids that don't exist.
-        await using var ctx = CreateInMemoryContext();
+        // Not-found is still checked before authorization, so the
+        // controller keeps returning 404 for ids that don't exist.
+        await using var ctx = CreateSeededContext();
+        var user = await CreateUserAsync(ctx, Roles.AuthorId);
 
-        var result = await new UpdatePostCommandHandler(ctx).Handle(new UpdatePostCommand
-        {
-            Id = Guid.NewGuid(),
-            UserProfileId = Guid.NewGuid(),
-            Text = "x"
-        }, CancellationToken.None);
-
-        Assert.Null(result);
+        Assert.Null(await UpdateAs(ctx, user, Guid.NewGuid(), "x"));
     }
 }

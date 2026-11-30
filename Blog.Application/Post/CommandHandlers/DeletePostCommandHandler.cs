@@ -1,4 +1,5 @@
 using Blog.Application.Exceptions;
+using Blog.Application.Post;
 using Blog.Application.Post.Commands;
 using Blog.DAL;
 using MediatR;
@@ -9,10 +10,12 @@ namespace Blog.Application.Post.CommandHandlers;
 public class DeletePostCommandHandler: IRequestHandler<DeletePostCommand, Domain.Aggregates.PostAggregate.Post?>
 {
     private readonly DataContext _ctx;
-    
-    public DeletePostCommandHandler(DataContext ctx)
+    private readonly IPostAuthorization _postAuthorization;
+
+    public DeletePostCommandHandler(DataContext ctx, IPostAuthorization postAuthorization)
     {
         _ctx = ctx;
+        _postAuthorization = postAuthorization;
     }
     
     public async Task<Domain.Aggregates.PostAggregate.Post?> Handle(DeletePostCommand request, CancellationToken cancellationToken)
@@ -24,12 +27,12 @@ public class DeletePostCommandHandler: IRequestHandler<DeletePostCommand, Domain
             return null;
         }
 
-        // Ownership check (resource-based authorization): only the
-        // post's author may change it. Lives here, not in the controller,
-        // so no caller can reach this operation without passing it.
-        if (!PostAuthorization.CanModify(post.UserProfileId, request.UserProfileId))
+        // Resource-based check (author or moderator). Lives here, not in
+        // the controller, so no caller can reach this operation without
+        // passing it.
+        if (!await _postAuthorization.CanModifyPostAsync(post.UserProfileId, cancellationToken))
         {
-            throw new ForbiddenAccessException("Only the post's author can delete it.");
+            throw new ForbiddenAccessException("Only the post's author or a moderator can delete it.");
         }
 
         _ctx.Posts.Remove(post);
