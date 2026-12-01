@@ -16,6 +16,8 @@ services:
       - Logs__MongoDatabaseName=BlogLogs
       - Logs__EnabledConsoleOutput=true
       - RabbitMQ__Host=rabbitmq
+      # Fetch discovery/JWKS over the Docker network; issuer stays localhost:8180.
+      - Keycloak__MetadataAddress=http://keycloak:8080/realms/blog/.well-known/openid-configuration
     depends_on:
       - db
       - redis

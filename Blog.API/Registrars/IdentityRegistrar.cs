@@ -18,6 +18,9 @@ public class IdentityRegistrar: IWebApplicationBuilderRegistrar
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
         builder.Services.AddScoped<IPostAuthorization, PostAuthorization>();
+        var keycloak = builder.Configuration.GetSection("Keycloak").Get<KeycloakSettings>()
+            ?? throw new InvalidOperationException("Missing 'Keycloak' configuration section.");
+
         var jwtSettings = new JwtSettings();
         builder.Configuration.Bind(nameof(JwtSettings), jwtSettings);
 
@@ -27,11 +30,27 @@ public class IdentityRegistrar: IWebApplicationBuilderRegistrar
             .AddAuthentication(a
                 =>
             {
-                a.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                a.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
-                a.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                a.DefaultAuthenticateScheme = AuthSchemes.Bearer;
+                a.DefaultScheme = AuthSchemes.Bearer;
+                a.DefaultChallengeScheme = AuthSchemes.Bearer;
             })
-            .AddJwtBearer(jwt =>
+            .AddPolicyScheme(AuthSchemes.Bearer, "Local or Keycloak, by issuer", options =>
+            {
+                options.ForwardDefaultSelector = context => AuthSchemes.Select(context, keycloak.Authority);
+            })
+            .AddJwtBearer(AuthSchemes.Keycloak, jwt =>
+            {
+                jwt.Authority = keycloak.Authority;
+                jwt.Audience = keycloak.Audience;
+                if (!string.IsNullOrEmpty(keycloak.MetadataAddress))
+                {
+                    jwt.MetadataAddress = keycloak.MetadataAddress;
+                }
+                jwt.RequireHttpsMetadata = keycloak.RequireHttpsMetadata;
+                // Keep claim names as issued (sub, email), not long .NET URIs.
+                jwt.MapInboundClaims = false;
+            })
+            .AddJwtBearer(AuthSchemes.Local, jwt =>
             {
                 jwt.SaveToken = true;
                 jwt.TokenValidationParameters = new TokenValidationParameters
