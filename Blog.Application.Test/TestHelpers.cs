@@ -3,7 +3,10 @@ using Blog.Application.Caching;
 using Blog.Application.Post;
 using Blog.DAL;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -24,6 +27,8 @@ public static class TestHelpers
     {
         var options = new DbContextOptionsBuilder<DataContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            // In-memory has no transactions; handlers that open one still run.
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
 
         var ctx = new DataContext(options);
@@ -49,4 +54,17 @@ public static class TestHelpers
 
     public static IPostAuthorization PostAuthorizationFor(DataContext ctx, ICurrentUser user)
         => new PostAuthorization(user, new PermissionService(ctx, CreateCache()));
+
+    // Real UserManager + EF user store over the given context.
+    public static UserManager<IdentityUser> CreateUserManager(DataContext ctx)
+        => new(
+            new UserStore<IdentityUser>(ctx),
+            Microsoft.Extensions.Options.Options.Create(new IdentityOptions()),
+            new PasswordHasher<IdentityUser>(),
+            new IUserValidator<IdentityUser>[] { new UserValidator<IdentityUser>() },
+            Array.Empty<IPasswordValidator<IdentityUser>>(),
+            new UpperInvariantLookupNormalizer(),
+            new IdentityErrorDescriber(),
+            null!,
+            NullLogger<UserManager<IdentityUser>>.Instance);
 }
