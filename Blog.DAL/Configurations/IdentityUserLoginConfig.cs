@@ -8,6 +8,9 @@ internal class IdentityUserLoginConfig : IEntityTypeConfiguration<IdentityUserLo
 {
     public void Configure(EntityTypeBuilder<IdentityUserLogin<string>> builder)
     {
-        builder.HasKey(iul => iul.UserId);
+        // Identity's standard key: one external account maps to exactly one local user.
+        builder.HasKey(l => new { l.LoginProvider, l.ProviderKey });
+        builder.Property(l => l.UserId).IsRequired();
+        builder.HasIndex(l => l.UserId);
     }
 }
