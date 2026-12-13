@@ -99,9 +99,13 @@ services:
       - Logs__ConnectionString=mongodb://mongo:27017
       - Logs__MongoDatabaseName=BlogLogs
       - Logs__EnabledConsoleOutput=true
+      # Validates Keycloak tokens (learning-notes 53, K5); discovery over the Docker network.
+      - Keycloak__MetadataAddress=http://keycloak:8080/realms/blog/.well-known/openid-configuration
+      - Keycloak__RequireHttpsMetadata=false
     depends_on:
       - rabbitmq
       - mongo
+      - keycloak
 
   # The single entry point blog-blazor talks to in this setup — routes
   # /api/* to api and /notification* to notifications, so the frontend

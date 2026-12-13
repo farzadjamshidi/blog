@@ -23,6 +23,17 @@
       "serviceAccountsEnabled": false
     },
     {
+      "clientId": "blog-notifications",
+      "name": "Blog Notifications",
+      "description": "Audience only: tokens for blog-notifications carry aud=blog-notifications. No login flows.",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
       "clientId": "blog-gateway",
       "name": "Blog Gateway (BFF)",
       "description": "Confidential client used by blog-gateway: Authorization Code + PKCE.",
@@ -34,8 +45,12 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["http://localhost:8082/signin-oidc"],
-      "webOrigins": ["+"],
+      "redirectUris": [
+        "http://localhost:8082/signin-oidc"
+      ],
+      "webOrigins": [
+        "+"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:8082/signout-callback-oidc"
@@ -47,6 +62,16 @@
           "protocolMapper": "oidc-audience-mapper",
           "config": {
             "included.client.audience": "blog-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "blog-notifications-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "blog-notifications",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
@@ -73,6 +98,16 @@
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
+        },
+        {
+          "name": "blog-notifications-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "blog-notifications",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
         }
       ]
     }
@@ -86,7 +121,11 @@
       "lastName": "Example",
       "enabled": true,
       "credentials": [
-        { "type": "password", "value": "alice12345", "temporary": false }
+        {
+          "type": "password",
+          "value": "alice12345",
+          "temporary": false
+        }
       ]
     }
   ]
