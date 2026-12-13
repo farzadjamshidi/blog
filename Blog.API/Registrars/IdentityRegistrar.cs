@@ -1,6 +1,7 @@
 using System.Text;
 using Blog.API.Authorization;
 using Blog.Application.Authorization;
+using Blog.Application.Identity.External;
 using Blog.Application.Identity.Services;
 using Blog.Application.Post;
 using Blog.Application.Options;
@@ -18,6 +19,7 @@ public class IdentityRegistrar: IWebApplicationBuilderRegistrar
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
         builder.Services.AddScoped<IPostAuthorization, PostAuthorization>();
+        builder.Services.AddScoped<IExternalUserProvisioner, ExternalUserProvisioner>();
         var keycloak = builder.Configuration.GetSection("Keycloak").Get<KeycloakSettings>()
             ?? throw new InvalidOperationException("Missing 'Keycloak' configuration section.");
 
@@ -49,6 +51,7 @@ public class IdentityRegistrar: IWebApplicationBuilderRegistrar
                 jwt.RequireHttpsMetadata = keycloak.RequireHttpsMetadata;
                 // Keep claim names as issued (sub, email), not long .NET URIs.
                 jwt.MapInboundClaims = false;
+                jwt.Events = new JwtBearerEvents { OnTokenValidated = KeycloakUserLinker.OnTokenValidated };
             })
             .AddJwtBearer(AuthSchemes.Local, jwt =>
             {
