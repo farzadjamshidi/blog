@@ -24,6 +24,11 @@ public class MVCWebAppRegistrar: IWebApplicationRegistrar
                     options.SwaggerEndpoint($"/swagger/{description.GroupName}/swagger.json",
                         description.ApiVersion.ToString());
                 }
+
+                // Public client: no secret in the browser; PKCE protects the code.
+                options.OAuthClientId("blog-swagger");
+                options.OAuthUsePkce();
+                options.OAuthScopes("openid");
             });
         }
 

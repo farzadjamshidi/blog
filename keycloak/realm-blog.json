@@ -110,6 +110,39 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "blog-swagger",
+      "name": "Blog API Swagger UI (dev)",
+      "description": "DEV ONLY: public client for Swagger UI's Authorize button. Authorization Code + PKCE, no secret.",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/swagger/oauth2-redirect.html",
+        "http://localhost:5229/swagger/oauth2-redirect.html"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "blog-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "blog-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "users": [

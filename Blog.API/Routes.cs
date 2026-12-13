@@ -19,10 +19,4 @@ public class Routes
         public const string Interaction = "{id}/Interaction";
         public const string InteractionEntity = "{id}/Interaction/{interactionId}";
     }
-    
-    public class Identity
-    {
-        public const string Login = "Login";
-        public const string Register = "Register";
-    }
 }

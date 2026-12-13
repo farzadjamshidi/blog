@@ -15,18 +15,9 @@ public class DbRegistrar: IWebApplicationBuilderRegistrar
             options.UseSqlServer(builder.Configuration.GetConnectionString("AzureSql"));
         });
         
-        builder.Services.AddIdentityCore<IdentityUser>(options =>
-            {
-                options. Password.RequireDigit = false;
-                options.Password.RequiredLength = 5;
-                options.Password.RequireLowercase = false;
-                options. Password. RequireUppercase = false;
-                options.Password.RequireNonAlphanumeric = false;
-            })
-            // Registers RoleManager + the role store, which
-            // UserManager.AddToRoleAsync (used at registration) needs.
+        // No password sign-in anymore (K7): UserManager is kept for JIT provisioning; roles for permissions.
+        builder.Services.AddIdentityCore<IdentityUser>()
             .AddRoles<IdentityRole>()
-            .AddSignInManager()
             .AddEntityFrameworkStores<DataContext>();
     }
 }
