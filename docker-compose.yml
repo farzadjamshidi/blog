@@ -126,11 +126,17 @@ services:
       - Logs__MongoDatabaseName=BlogLogs
       - Logs__EnabledConsoleOutput=true
       - Redis__ConnectionString=redis:6379
+      # OIDC client (learning-notes 53, K4). Discovery over the Docker network; issuer stays localhost:8180.
+      - Oidc__MetadataAddress=http://keycloak:8080/realms/blog/.well-known/openid-configuration
+      - Oidc__RequireHttpsMetadata=false
+      # Dev-only placeholder, same value as realm-blog.json; a real secret comes from a secrets manager.
+      - Oidc__ClientSecret=dev-only-blog-gateway-secret
     depends_on:
       - api
       - notifications
       - mongo
       - redis
+      - keycloak
 
 volumes:
   sql_data:
