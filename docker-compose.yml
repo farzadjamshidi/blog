@@ -16,6 +16,8 @@ services:
       - Logs__MongoDatabaseName=BlogLogs
       - Logs__EnabledConsoleOutput=true
       - RabbitMQ__Host=rabbitmq
+      # Fetch discovery/JWKS over the Docker network; issuer stays localhost:8180.
+      - Keycloak__MetadataAddress=http://keycloak:8080/realms/blog/.well-known/openid-configuration
     depends_on:
       - db
       - redis
@@ -35,6 +37,24 @@ services:
       - "1433:1433"
     volumes:
       - sql_data:/var/opt/mssql
+
+  # Identity Provider (learning-notes/notes/53-keycloak-oidc.md). Dev mode;
+  # realm imported from ./keycloak on start. Admin console: localhost:8180 (admin/admin).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
+    restart: unless-stopped
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      # Same issuer whether reached from the browser or from other containers.
+      - KC_HOSTNAME=http://localhost:8180
+      - KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true
+      - KC_HEALTH_ENABLED=true
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
 
   redis:
     image: redis:7
@@ -79,9 +99,13 @@ services:
       - Logs__ConnectionString=mongodb://mongo:27017
       - Logs__MongoDatabaseName=BlogLogs
       - Logs__EnabledConsoleOutput=true
+      # Validates Keycloak tokens (learning-notes 53, K5); discovery over the Docker network.
+      - Keycloak__MetadataAddress=http://keycloak:8080/realms/blog/.well-known/openid-configuration
+      - Keycloak__RequireHttpsMetadata=false
     depends_on:
       - rabbitmq
       - mongo
+      - keycloak
 
   # The single entry point blog-blazor talks to in this setup — routes
   # /api/* to api and /notification* to notifications, so the frontend
@@ -106,11 +130,17 @@ services:
       - Logs__MongoDatabaseName=BlogLogs
       - Logs__EnabledConsoleOutput=true
       - Redis__ConnectionString=redis:6379
+      # OIDC client (learning-notes 53, K4). Discovery over the Docker network; issuer stays localhost:8180.
+      - Oidc__MetadataAddress=http://keycloak:8080/realms/blog/.well-known/openid-configuration
+      - Oidc__RequireHttpsMetadata=false
+      # Dev-only placeholder, same value as realm-blog.json; a real secret comes from a secrets manager.
+      - Oidc__ClientSecret=dev-only-blog-gateway-secret
     depends_on:
       - api
       - notifications
       - mongo
       - redis
+      - keycloak
 
 volumes:
   sql_data:
