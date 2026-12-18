@@ -22,8 +22,9 @@ public class PostMappingProfiles: Profile
             res => res.Id, 
             m => 
                 m.MapFrom(app => app.Post.Id))
-            // Per-caller flag, set by PostController after caching.
+            // Per-caller values, set by PostController after caching.
             .ForMember(res => res.CanDelete, m => m.Ignore())
+            .ForMember(res => res.OwnInteractions, m => m.Ignore())
             .ForMember(
                 res => res.UserProfile,
                 m => 

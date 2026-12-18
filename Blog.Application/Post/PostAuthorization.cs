@@ -12,6 +12,8 @@ public interface IPostAuthorization
     Task<bool> CanModifyPostAsync(Guid postAuthorId, CancellationToken cancellationToken = default);
 
     Task<bool> CanDeleteCommentAsync(Guid commentAuthorId, Guid postAuthorId, CancellationToken cancellationToken = default);
+
+    bool CanRemoveInteraction(Guid ownerId);
 }
 
 public class PostAuthorization : IPostAuthorization
@@ -59,6 +61,10 @@ public class PostAuthorization : IPostAuthorization
 
         return await HasPermissionAsync(Permissions.CommentsDelete, cancellationToken);
     }
+
+    // The reaction's owner only: no exception for moderators or the post's author.
+    public bool CanRemoveInteraction(Guid ownerId)
+        => _currentUser.IsAuthenticated && _currentUser.UserProfileId == ownerId;
 
     private async Task<bool> HasPermissionAsync(string permission, CancellationToken cancellationToken)
     {

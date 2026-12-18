@@ -42,11 +42,10 @@ public class PostController : ControllerBase
         _postAuthorization = postAuthorization;
     }
 
-    // Comments/interactions can also change what this response contains
-    // (via CreatePostComment, CreatePostInteraction, etc.), and those
-    // handlers don't invalidate this cache entry — the 30s TTL bounds that
-    // staleness instead of explicit invalidation from every handler that
-    // touches a post's sub-collections.
+    // The response contains the post's comments and interaction counts, so
+    // every action that changes the post, its comments or its interactions
+    // removes this entry. A read that overlaps such a write can still cache
+    // the old state; the 30s TTL bounds that staleness.
     private static string CacheKey(Guid id) => $"post:{id}";
 
     [HttpGet]
@@ -94,7 +93,7 @@ public class PostController : ControllerBase
         var cached = await _cacheService.GetAsync<GetPostByIdDtoRes>(CacheKey(id), cancellationToken);
         if (cached != null)
         {
-            await SetCallerFlagsAsync(cached, cancellationToken);
+            await SetCallerValuesAsync(cached, cancellationToken);
             return Ok(cached);
         }
 
@@ -112,15 +111,16 @@ public class PostController : ControllerBase
 
         var response = _mapper.Map<GetPostByIdDtoRes>(post);
 
-        // Cache first, flags after: the cached entry is shared by every
-        // user, so it must never contain one caller's CanDelete.
+        // Cache first, per-caller values after: the cached entry is shared by
+        // every user, so it must never contain one caller's CanDelete or
+        // OwnInteractions.
         await _cacheService.SetAsync(CacheKey(id), response, CacheDuration, cancellationToken);
-        await SetCallerFlagsAsync(response, cancellationToken);
+        await SetCallerValuesAsync(response, cancellationToken);
 
         return Ok(response);
     }
 
-    private async Task SetCallerFlagsAsync(GetPostByIdDtoRes response, CancellationToken cancellationToken)
+    private async Task SetCallerValuesAsync(GetPostByIdDtoRes response, CancellationToken cancellationToken)
     {
         response.CanDelete = await _postAuthorization.CanModifyPostAsync(
             response.UserProfile.Id, cancellationToken);
@@ -130,6 +130,14 @@ public class PostController : ControllerBase
             comment.CanDelete = await _postAuthorization.CanDeleteCommentAsync(
                 comment.UserProfile.Id, response.UserProfile.Id, cancellationToken);
         }
+
+        var ownInteractions = await _mediator.Send(new GetOwnPostInteractionsQuery
+        {
+            PostId = response.Id,
+            UserProfileId = HttpContext.GetUserProfileIdClaimValue()
+        }, cancellationToken);
+
+        response.OwnInteractions = _mapper.Map<List<CreatePostInteractionDtoRes>>(ownInteractions);
     }
 
     [HttpPatch]
@@ -284,6 +292,7 @@ public class PostController : ControllerBase
         var createPostInteractionCommand = new CreatePostInteractionCommand()
         {
             PostId = id,
+            UserProfileId = HttpContext.GetUserProfileIdClaimValue(),
             Type = createPostInteractionDtoReq.Type
         };
 
@@ -295,6 +304,9 @@ public class PostController : ControllerBase
         }
 
         var response = _mapper.Map<CreatePostInteractionDtoRes>(postInteraction);
+
+        // The cached GET post response includes the counts and the score.
+        await _cacheService.RemoveAsync(CacheKey(id), cancellationToken);
 
         return Ok(response);
     }
@@ -314,9 +326,11 @@ public class PostController : ControllerBase
 
         if (deletedPostInteraction == null)
         {
-            return NotFound("Post not found");
+            return NotFound("Interaction not found");
         }
-        
+
+        await _cacheService.RemoveAsync(CacheKey(id), cancellationToken);
+
         return NoContent();
     }
 }

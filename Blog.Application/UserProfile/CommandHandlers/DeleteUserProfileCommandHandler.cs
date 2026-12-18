@@ -33,6 +33,11 @@ public class DeleteUserProfileCommandHandler: IRequestHandler<DeleteUserProfileC
             .Where(comment => comment.UserProfileId == userprofile.Id)
             .ExecuteDeleteAsync(cancellationToken);
 
+        // Same for this user's reactions (see PostInteractionConfig).
+        await _ctx.Set<PostInteraction>()
+            .Where(interaction => interaction.UserProfileId == userprofile.Id)
+            .ExecuteDeleteAsync(cancellationToken);
+
         _ctx.UserProfiles.Remove(userprofile);
         await _ctx.SaveChangesAsync(cancellationToken);
 

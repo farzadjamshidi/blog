@@ -19,6 +19,10 @@ public class GetPostByIdDtoRes
     // whether to show Delete, using the same rule the API enforces
     // (PostAuthorization).
     public bool CanDelete { get; set; }
+
+    // Per-caller, set after caching (like CanDelete): the caller's own
+    // reactions on this post. Never contains anyone else's.
+    public List<CreatePostInteractionDtoRes> OwnInteractions { get; set; } = new();
 }
 
 // Cached via ICacheService (4.4) — must be a real DTO, not the domain
