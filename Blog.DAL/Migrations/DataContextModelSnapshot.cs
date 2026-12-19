@@ -89,9 +89,15 @@ namespace Blog.DAL.Migrations
                     b.Property<int>("Type")
                         .HasColumnType("int");
 
+                    b.Property<Guid>("UserProfileId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("PostId");
+                    b.HasIndex("UserProfileId");
+
+                    b.HasIndex("PostId", "UserProfileId", "Type")
+                        .IsUnique();
 
                     b.ToTable("PostInteraction");
                 });
@@ -382,6 +388,12 @@ namespace Blog.DAL.Migrations
                         .WithMany("Interactions")
                         .HasForeignKey("PostId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Blog.Domain.Aggregates.UserProfileAggregate.UserProfile", null)
+                        .WithMany()
+                        .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 
